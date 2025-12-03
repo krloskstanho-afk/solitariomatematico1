@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solitario Matemático - Divisibilidad 2 y 5</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .login-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .login-container h2 {
+            color: #4a5568;
+            margin-bottom: 20px;
+        }
+
+        .login-container input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1.1em;
+        }
+
+        .player-history {
+            background: #f7fafc;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 10px;
+            text-align: left;
+        }
+
+        .player-history h4 {
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .game-record {
+            background: #e2e8f0;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            max-width: 1200px;
+            width: 100%;
+            display: none;
+        }
+
+        h1 {
+            text-align: center;
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+
+        .player-info {
+            background: #e6fffa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .timer {
+            background: #fed7d7;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #742a2a;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .score-item {
+            background: #e2e8f0;
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #2d3748;
+        }
+
+        .score-item.error-warning {
+            background: #feb2b2;
+            color: #742a2a;
+            animation: pulse 1s infinite;
+        }
+
+        .score-item.hint-warning {
+            background: #fef5e7;
+            color: #d68910;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .deck-area {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            display: inline-block;
+            width: 80px;
+            height: 120px;
+            background: #fff;
+            border: 3px solid #4a5568;
+            border-radius: 10px;
+            margin: 5px;
+            font-size: 2em;
+            font-weight: bold;
+            line-height: 120px;
+            text-align: center;
+            cursor: grab;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .card.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+
+        .card.stacked {
+            position: absolute;
+            cursor: default;
+        }
+
+        .drop-zones {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .drop-zone {
+            background: #f7fafc;
+            border: 3px dashed #cbd5e0;
+            border-radius: 15px;
+            padding: 20px;
+            min-height: 250px;
+            position: relative;
+        }
+
+        .drop-zone h3 {
+            background: #5a67d8;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        .drop-zone.divisible-2 h3 { background: #48bb78; }
+        .drop-zone.divisible-5 h3 { background: #9f7aea; }
+        .drop-zone.no-divisible h3 { background: #718096; }
+
+        .card-stack {
+            position: relative;
+            min-height: 130px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+        }
+
+        .stack-counter {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #2d3748;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            z-index: 10;
+        }
+
+        .controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        button {
+            background: #5a67d8;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin: 0 10px;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #4c51bf;
+        }
+
+        button:disabled {
+            background: #a0aec0;
+            cursor: not-allowed;
+        }
+
+        .message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            font-size: 1.5em;
+            font-weight: bold;
+            display: none;
+            z-index: 1000;
+            text-align: center;
+            max-width: 600px;
+        }
+
+        .message.error {
+            color: #e53e3e;
+            border: 3px solid #e53e3e;
+        }
+
+        .message.success {
+            color: #48bb78;
+            border: 3px solid #48bb78;
+        }
+
+        .message.game-over {
+            color: #5a67d8;
+            border: 3px solid #5a67d8;
+        }
+
+        .message.max-errors {
+            color: #e53e3e;
+            border: 3px solid #e53e3e;
+            background: #fff5f5;
+        }
+
+        .theory-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            display: none;
+            z-index: 1000;
+            max-width: 700px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .theory-modal h2 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .theory-section {
+            background: #f7fafc;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 10px;
+            border-left: 5px solid;
+        }
+
+        .theory-section.div-2 { border-left-color: #48bb78; }
+        .theory-section.div-5 { border-left-color: #9f7aea; }
+
+        .theory-section h3 {
+            margin-bottom: 10px;
+        }
+
+        .example {
+            background: #e2e8f0;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-family: monospace;
+        }
+
+        .rules {
+            background: #edf2f7;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .rules h3 {
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .rules ul {
+            list-style-position: inside;
+            color: #4a5568;
+            line-height: 1.8;
+        }
+
+        .fade-out {
+            animation: fadeOut 0.5s forwards;
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+        }
+
+        .history-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .stat-box {
+            background: #bee3f8;
+            padding: 8px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .drop-zones {
+                grid-template-columns: 1fr;
+            }
+            
+            .card {
+                width: 60px;
+                height: 90px;
+                font-size: 1.5em;
+                line-height: 90px;
+            }
+            
+            .controls button {
+                margin: 5px;
+                padding: 10px 20px;
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Pantalla de Login -->
+    <div id="loginScreen" class="login-container">
+        <h2>🎲 Solitario Matemático 🎲</h2>
+        <p>Divisibilidad por 2 y 5</p>
+        <input type="text" id="playerName" placeholder="Tu nombre" maxlength="20">
+        <button onclick="startGame()">Comenzar Juego</button>
+        
+        <div id="playerHistoryList"></div>
+    </div>
+
+    <!-- Pantalla de Juego -->
+    <div id="gameScreen" class="game-container">
+        <h1>🎲 Solitario Matemático 🎲</h1>
+        
+        <div class="player-info">
+            <div>
+                <strong>Jugador:</strong> <span id="currentPlayer"></span>
+            </div>
+            <div class="timer">
+                ⏱️ Tiempo: <span id="gameTimer">00:00</span>
+            </div>
+            <div>
+                <strong>Mejor puntuación:</strong> <span id="bestScore">0</span>
+            </div>
+            <button onclick="changePlayer()">Cambiar Jugador</button>
+        </div>
+        
+        <div class="rules">
+            <h3>📋 Reglas del Juego:</h3>
+            <ul>
+                <li>Tienes 40 cartas con números del 1 al 100</li>
+                <li>Arrastra cada carta al divisor correspondiente (2 o 5)</li>
+                <li>Si el número es divisible por ambos, elige el mayor divisor (5)</li>
+                <li>Si no es divisible por ninguno, arrástrala a "No Divisible"</li>
+                <li>Las cartas en "No Divisible" desaparecen</li>
+                <li>💡 Puedes usar máximo 5 pistas durante el juego</li>
+                <li>⚠️ Si cometes 15 errores, el juego se reinicia sin guardar</li>
+            </ul>
+        </div>
+
+        <div class="score-board">
+            <div class="score-item">🎯 Puntos: <span id="score">0</span></div>
+            <div class="score-item">✅ Aciertos: <span id="correct">0</span></div>
+            <div class="score-item" id="errorDisplay">❌ Errores: <span id="errors">0</span>/15</div>
+            <div class="score-item" id="hintDisplay">💡 Pistas: <span id="hintsUsed">0</span>/5</div>
+            <div class="score-item">🃏 Cartas: <span id="remaining">40</span></div>
+        </div>
+
+        <div class="deck-area">
+            <h3>Carta actual:</h3>
+            <div id="current-card" class="card" draggable="true">1</div>
+        </div>
+
+        <div class="drop-zones">
+            <div class="drop-zone divisible-2" data-divisor="2">
+                <h3>Divisible por 2</h3>
+                <div class="stack-counter">0</div>
+                <div class="card-stack" id="stack-2"></div>
+            </div>
+
+            <div class="drop-zone divisible-5" data-divisor="5">
+                <h3>Divisible por 5</h3>
+                <div class="stack-counter">0</div>
+                <div class="card-stack" id="stack-5"></div>
+            </div>
+
+            <div class="drop-zone no-divisible" data-divisor="0">
+                <h3>No Divisible</h3>
+                <div class="stack-counter" id="no-divisible-counter">0</div>
+                <div class="card-stack" id="stack-0"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button onclick="newGame()">🔄 Nuevo Juego</button>
+            <button id="hintButton" onclick="showHint()">💡 Pista (5)</button>
+            <button onclick="showTheory()">📚 Teoría</button>
+            <button onclick="viewHistory()">📊 Ver Historial</button>
+        </div>
+    </div>
+
+    <div id="message" class="message"></div>
+
+    <!-- Modal de Teoría -->
+    <div id="theoryModal" class="theory-modal">
+        <h2>📚 Teoría de Divisibilidad</h2>
+        
+        <div class="theory-section div-2">
+            <h3>✅ Divisibilidad por 2</h3>
+            <p><strong>Regla:</strong> Un número es divisible por 2 si termina en cifra par (0, 2, 4, 6, 8).</p>
+            <div class="example">
+                <strong>Ejemplo 1:</strong> 24<br>
+                Termina en 4 (cifra par) ✓<br>
+                Por lo tanto, 24 es divisible por 2<br>
+                24 ÷ 2 = 12
+            </div>
+            <div class="example">
+                <strong>Ejemplo 2:</strong> 37<br>
+                Termina en 7 (cifra impar) ✗<br>
+                Por lo tanto, 37 NO es divisible por 2
+            </div>
+        </div>
+
+        <div class="theory-section div-5">
+            <h3>✅ Divisibilidad por 5</h3>
+            <p><strong>Regla:</strong> Un número es divisible por 5 si termina en 0 o 5.</p>
+            <div class="example">
+                <strong>Ejemplo 1:</strong> 45<br>
+                Termina en 5 ✓<br>
+                Por lo tanto, 45 es divisible por 5<br>
+                45 ÷ 5 = 9
+            </div>
+            <div class="example">
+                <strong>Ejemplo 2:</strong> 73<br>
+                Termina en 3 ✗<br>
+                Por lo tanto, 73 NO es divisible por 5
+            </div>
+        </div>
+
+        <div class="theory-section" style="border-left-color: #ed8936;">
+            <h3>⚡ Caso Especial: Divisible por ambos</h3>
+            <p><strong>Regla:</strong> Si un número es divisible por 2 Y por 5, debes elegir el <strong>mayor divisor (5)</strong>.</p>
+            <div class="example">
+                <strong>Ejemplo:</strong> 30<br>
+                Termina en 0 → divisible por 2 ✓<br>
+                Termina en 0 → divisible por 5 ✓<br>
+                <strong>Respuesta correcta: Divisible por 5</strong> (porque 5 > 2)
+            </div>
+        </div>
+
+        <button onclick="closeTheory()" style="margin-top: 20px;">Cerrar</button>
+    </div>
+
+    <script>
+        // Variables del juego
+        let currentPlayer = '';
+        let score = 0;
+        let correct = 0;
+        let errors = 0;
+        let hintsUsed = 0;
+        const MAX_HINTS = 5;
+        const MAX_ERRORS = 15;
+        const TOTAL_CARDS = 40;
+        let cardsRemaining = TOTAL_CARDS;
+        let currentNumber = 1;
+        let cardOrder = [];
+        let currentCardIndex = 0;
+        let gameActive = true;
+        let stackCounts = {2: 0, 5: 0, 0: 0};
+        let startTime = null;
+        let timerInterval = null;
+
+        // Cargar estadísticas de jugadores
+        function loadPlayerStats() {
+            const stats = localStorage.getItem('solitarioStats2y5');
+            return stats ? JSON.parse(stats) : {};
+        }
+
+        // Guardar estadísticas
+        function savePlayerStats(stats) {
+            localStorage.setItem('solitarioStats2y5', JSON.stringify(stats));
+        }
+
+        // Formatear tiempo
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Actualizar cronómetro
+        function updateTimer() {
+            if (!gameActive || !startTime) return;
+            
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            document.getElementById('gameTimer').textContent = formatTime(elapsed);
+        }
+
+        // Mostrar teoría
+        function showTheory() {
+            document.getElementById('theoryModal').style.display = 'block';
+        }
+
+        // Cerrar teoría
+        function closeTheory() {
+            document.getElementById('theoryModal').style.display = 'none';
+        }
+
+        // Mostrar historial de jugadores
+        function displayPlayerHistory() {
+            const stats = loadPlayerStats();
+            const historyList = document.getElementById('playerHistoryList');
+            
+            if (Object.keys(stats).length > 0) {
+                let html = '<h3>Historial de Jugadores:</h3>';
+                
+                for (let player in stats) {
+                    const playerData = stats[player];
+                    html += `<div class="player-history">
+                        <h4>${player}</h4>
+                        <div class="history-stats">
+                            <div class="stat-box">
+                                <strong>Juegos:</strong> ${playerData.games.length}
+                            </div>
+                            <div class="stat-box">
+                                <strong>Mejor:</strong> ${playerData.bestScore} pts
+                            </div>
+                        </div>`;
+                    
+                    // Mostrar últimos 3 juegos
+                    const recentGames = playerData.games.slice(-3).reverse();
+                    recentGames.forEach((game, index) => {
+                        html += `<div class="game-record">
+                            Juego #${playerData.games.length - index}: 
+                            ${game.score} pts | 
+                            ✅ ${game.correct} | 
+                            ❌ ${game.errors} | 
+                            💡 ${game.hintsUsed || 0} | 
+                            ⏱️ ${game.time}
+                        </div>`;
+                    });
+                    
+                    html += '</div>';
+                }
+                historyList.innerHTML = html;
+            }
+        }
+
+        // Ver historial completo del jugador actual
+        function viewHistory() {
+            const stats = loadPlayerStats();
+            if (!stats[currentPlayer] || stats[currentPlayer].games.length === 0) {
+                showMessage('No tienes juegos registrados aún', 'error');
+                return;
+            }
+            
+            let html = `<h3>Historial de ${currentPlayer}</h3>`;
+            html += '<div style="max-height: 300px; overflow-y: auto;">';
+            
+            stats[currentPlayer].games.forEach((game, index) => {
+                html += `<div class="game-record" style="margin: 10px 0;">
+                    <strong>Juego ${index + 1}:</strong><br>
+                    Puntos: ${game.score} | 
+                    Aciertos: ${game.correct} | 
+                    Errores: ${game.errors}<br>
+                    Pistas: ${game.hintsUsed || 0} | 
+                    Tiempo: ${game.time} | 
+                    Fecha: ${new Date(game.date).toLocaleDateString()}
+                </div>`;
+            });
+            
+            html += '</div>';
+            html += '<br><button onclick="closeMessage()">Cerrar</button>';
+            
+            const messageEl = document.getElementById('message');
+            messageEl.innerHTML = html;
+            messageEl.className = 'message game-over';
+            messageEl.style.display = 'block';
+        }
+
+        function closeMessage() {
+            document.getElementById('message').style.display = 'none';
+        }
+
+        // Iniciar juego
+        function startGame() {
+            const nameInput = document.getElementById('playerName');
+            const name = nameInput.value.trim();
+            
+            if (name === '') {
+                alert('Por favor ingresa tu nombre');
+                return;
+            }
+            
+            currentPlayer = name;
+            document.getElementById('currentPlayer').textContent = name;
+            
+            // Cargar estadísticas del jugador
+            const stats = loadPlayerStats();
+            if (!stats[name]) {
+                stats[name] = { games: [], bestScore: 0 };
+                savePlayerStats(stats);
+            }
+            
+            document.getElementById('bestScore').textContent = stats[name].bestScore;
+            
+            // Cambiar pantallas
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+            
+            newGame();
+        }
+
+        // Cambiar de jugador
+        function changePlayer() {
+            if (confirm('¿Estás seguro de que quieres cambiar de jugador? Se perderá el progreso actual.')) {
+                clearInterval(timerInterval);
+                document.getElementById('loginScreen').style.display = 'block';
+                document.getElementById('gameScreen').style.display = 'none';
+                document.getElementById('playerName').value = '';
+                displayPlayerHistory();
+            }
+        }
+
+        // Crear array con 40 cartas: 35 divisibles y 5 no divisibles
+        function initializeCardOrder() {
+            cardOrder = [];
+            
+            // Números divisibles por 2 o 5 (del 1 al 100)
+            const divisibleBy2or5 = [];
+            for (let i = 1; i <= 100; i++) {
+                if (i % 2 === 0 || i % 5 === 0) {
+                    divisibleBy2or5.push(i);
+                }
+            }
+            
+            // Números NO divisibles por 2 ni por 5
+            const notDivisible = [];
+            for (let i = 1; i <= 100; i++) {
+                if (i % 2 !== 0 && i % 5 !== 0) {
+                    notDivisible.push(i);
+                }
+            }
+            
+            // Mezclar ambos arrays
+            shuffleArray(divisibleBy2or5);
+            shuffleArray(notDivisible);
+            
+            // Seleccionar 35 divisibles y 5 no divisibles
+            const selectedDivisible = divisibleBy2or5.slice(0, 35);
+            const selectedNotDivisible = notDivisible.slice(0, 5);
+            
+            // Combinar y mezclar
+            cardOrder = [...selectedDivisible, ...selectedNotDivisible];
+            shuffleArray(cardOrder);
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function isDivisibleBy(num, divisor) {
+            return num % divisor === 0;
+        }
+
+        function getLargestDivisor(num) {
+            // Si es divisible por 5, devolver 5 (es el mayor)
+            if (isDivisibleBy(num, 5)) return 5;
+            // Si es divisible por 2, devolver 2
+            if (isDivisibleBy(num, 2)) return 2;
+            // Si no es divisible por ninguno, devolver 0
+            return 0;
+        }
+
+        function updateDisplay() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('correct').textContent = correct;
+            document.getElementById('errors').textContent = errors;
+            document.getElementById('hintsUsed').textContent = hintsUsed;
+            document.getElementById('remaining').textContent = cardsRemaining;
+            
+            // Actualizar indicador de errores
+            const errorDisplay = document.getElementById('errorDisplay');
+            if (errors >= 12) {
+                errorDisplay.classList.add('error-warning');
+            } else {
+                errorDisplay.classList.remove('error-warning');
+            }
+            
+            // Actualizar indicador de pistas
+            const hintDisplay = document.getElementById('hintDisplay');
+            const hintButton = document.getElementById('hintButton');
+            
+            if (hintsUsed >= MAX_HINTS) {
+                hintDisplay.classList.add('hint-warning');
+                hintButton.disabled = true;
+                hintButton.textContent = '💡 Pista (0)';
+            } else {
+                hintDisplay.classList.remove('hint-warning');
+                hintButton.disabled = false;
+                hintButton.textContent = `💡 Pista (${MAX_HINTS - hintsUsed})`;
+            }
+            
+            // Actualizar contadores de pilas
+            for (let divisor of [2, 5]) {
+                const counter = document.querySelector(`.drop-zone[data-divisor="${divisor}"] .stack-counter`);
+                counter.textContent = stackCounts[divisor];
+            }
+            
+            document.getElementById('no-divisible-counter').textContent = stackCounts[0];
+        }
+
+        function showMessage(text, type) {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            messageEl.className = `message ${type}`;
+            messageEl.style.display = 'block';
+            
+            setTimeout(() => {
+                messageEl.style.display = 'none';
+            }, 2000);
+        }
+
+        function createNewCard() {
+            if (currentCardIndex >= cardOrder.length || !gameActive) {
+                endGame(true);
+                return;
+            }
+            
+            currentNumber = cardOrder[currentCardIndex];
+            currentCardIndex++;
+            cardsRemaining = cardOrder.length - currentCardIndex;
+            
+            const cardEl = document.getElementById('current-card');
+            cardEl.textContent = currentNumber;
+            cardEl.draggable = true;
+            
+            updateDisplay();
+        }
+
+        function addCardToStack(divisor, number) {
+            const stack = document.getElementById(`stack-${divisor}`);
+            const newCard = document.createElement('div');
+            newCard.className = 'card stacked';
+            newCard.textContent = number;
+            newCard.style.fontSize = '1.5em';
+            
+            if (divisor !== 0) {
+                // Apilar cartas - solo mostrar apilamiento de las primeras 3
+                const visualOffset = Math.min(stackCounts[divisor], 2) * 10; // Máximo 2 * 10 = 20px
+                newCard.style.bottom = `${visualOffset}px`;
+                newCard.style.left = '50%';
+                newCard.style.transform = 'translateX(-50%)';
+                stack.appendChild(newCard);
+                stackCounts[divisor]++;
+            } else {
+                // Animar y eliminar cartas no divisibles
+                stack.appendChild(newCard);
+                stackCounts[0]++;
+                setTimeout(() => {
+                    newCard.classList.add('fade-out');
+                    setTimeout(() => {
+                        newCard.remove();
+                    }, 500);
+                }, 100);
+            }
+        }
+
+        function getLastDigit(num) {
+            return num % 10;
+        }
+
+        function placeCard(divisor) {
+            if (!gameActive) return false;
+            
+            const correctDivisor = getLargestDivisor(currentNumber);
+            const lastDigit = getLastDigit(currentNumber);
+            
+            if (divisor === correctDivisor) {
+                // Respuesta correcta
+                addCardToStack(divisor, currentNumber);
+                
+                if (divisor === 0) {
+                    showMessage(`✅ ¡Correcto! ${currentNumber} no es divisible por 2 ni por 5`, 'success');
+                } else if (divisor === 2) {
+                    showMessage(`✅ ¡Correcto! ${currentNumber} termina en ${lastDigit} (par) → ${currentNumber} ÷ 2 = ${currentNumber/2}`, 'success');
+                } else if (divisor === 5) {
+                    showMessage(`✅ ¡Correcto! ${currentNumber} termina en ${lastDigit} → ${currentNumber} ÷ 5 = ${currentNumber/5}`, 'success');
+                }
+                correct++;
+                score += 10;
+            } else {
+                // Respuesta incorrecta
+                errors++;
+                score = Math.max(0, score - 5);
+                
+                // Mensajes de error específicos y educativos
+                if (divisor === 0 && correctDivisor !== 0) {
+                    // Pusieron "No divisible" pero sí era divisible
+                    if (correctDivisor === 5) {
+                        showMessage(`❌ Error: ${currentNumber} termina en ${lastDigit}, por lo tanto SÍ es divisible por 5`, 'error');
+                    } else if (correctDivisor === 2) {
+                        showMessage(`❌ Error: ${currentNumber} termina en ${lastDigit} (cifra par), por lo tanto SÍ es divisible por 2`, 'error');
+                    }
+                } else if (divisor === 2 && correctDivisor === 5) {
+                    // Es divisible por ambos pero eligieron el menor
+                    showMessage(`❌ Error: ${currentNumber} es divisible por 2, pero también por 5. Debes elegir el MAYOR (5)`, 'error');
+                } else if (divisor === 2 && correctDivisor === 0) {
+                    // Pusieron 2 pero no es divisible por 2
+                    showMessage(`❌ Error: ${currentNumber} termina en ${lastDigit} (impar), NO es divisible por 2`, 'error');
+                } else if (divisor === 5 && correctDivisor === 0) {
+                    // Pusieron 5 pero no es divisible por 5
+                    showMessage(`❌ Error: ${currentNumber} termina en ${lastDigit}, NO es divisible por 5 (debe terminar en 0 o 5)`, 'error');
+                } else if (divisor === 5 && correctDivisor === 2) {
+                    // Pusieron 5 pero solo es divisible por 2
+                    showMessage(`❌ Error: ${currentNumber} termina en ${lastDigit}, NO es divisible por 5 (debe terminar en 0 o 5)`, 'error');
+                }
+                
+                // Verificar si alcanzó MAX_ERRORS
+                if (errors >= MAX_ERRORS) {
+                    gameActive = false;
+                    setTimeout(() => maxErrorsReached(), 500);
+                    return false;
+                }
+            }
+            
+            updateDisplay();
+            createNewCard();
+            return true;
+        }
+
+        function showHint() {
+            if (hintsUsed >= MAX_HINTS) {
+                showMessage('Ya has usado todas tus pistas', 'error');
+                return;
+            }
+            
+            hintsUsed++;
+            updateDisplay();
+            
+            const lastDigit = getLastDigit(currentNumber);
+            const divisibleBy2 = isDivisibleBy(currentNumber, 2);
+            const divisibleBy5 = isDivisibleBy(currentNumber, 5);
+            
+            let hintMessage = `💡 Pista para ${currentNumber}:\n\n`;
+            hintMessage += `Última cifra: ${lastDigit}\n`;
+            
+            if (divisibleBy2) {
+                hintMessage += `✓ Termina en cifra par → divisible por 2 (${currentNumber} ÷ 2 = ${currentNumber/2})\n`;
+            } else {
+                hintMessage += `✗ Termina en cifra impar → NO divisible por 2\n`;
+            }
+            
+            if (divisibleBy5) {
+                hintMessage += `✓ Termina en 0 o 5 → divisible por 5 (${currentNumber} ÷ 5 = ${currentNumber/5})\n`;
+            } else {
+                hintMessage += `✗ No termina en 0 ni 5 → NO divisible por 5\n`;
+            }
+            
+            if (divisibleBy2 && divisibleBy5) {
+                hintMessage += `\n⚡ Es divisible por ambos → elige el MAYOR (5)`;
+            }
+            
+            showMessage(hintMessage, 'success');
+        }
+
+        function maxErrorsReached() {
+            clearInterval(timerInterval);
+            
+            const messageEl = document.getElementById('message');
+            messageEl.innerHTML = `
+                <h3>😢 ¡Demasiados errores!</h3>
+                <p>Has cometido ${MAX_ERRORS} errores. El juego se reiniciará sin guardar.</p>
+                <p>¡Intenta prestar más atención a los criterios de divisibilidad!</p>
+                <p>💡 Tip: Usa el botón "Teoría" para repasar las reglas</p>
+                <br>
+                <button onclick="newGame()">Nuevo Juego</button>
+            `;
+            messageEl.className = 'message max-errors';
+            messageEl.style.display = 'block';
+        }
+
+        function endGame(completed) {
+            gameActive = false;
+            clearInterval(timerInterval);
+            
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const timeString = formatTime(elapsed);
+            
+            // Solo guardar si no se alcanzaron MAX_ERRORS
+            if (errors < MAX_ERRORS) {
+                const stats = loadPlayerStats();
+                const gameData = {
+                    score: score,
+                    correct: correct,
+                    errors: errors,
+                    hintsUsed: hintsUsed,
+                    time: timeString,
+                    date: new Date().toISOString()
+                };
+                
+                stats[currentPlayer].games.push(gameData);
+                
+                if (score > stats[currentPlayer].bestScore) {
+                    stats[currentPlayer].bestScore = score;
+                }
+                
+                savePlayerStats(stats);
+            }
+            
+            const accuracy = correct > 0 ? Math.round((correct / (correct + errors)) * 100) : 0;
+            let message = '';
+            
+            if (completed) {
+                message = `<h3>🎉 ¡Completaste todas las cartas!</h3>`;
+            } else {
+                message = `<h3>😢 ¡Juego terminado!</h3>`;
+            }
+            
+            message += `
+                <p>Puntuación: ${score} | Precisión: ${accuracy}%</p>
+                <p>Tiempo: ${timeString} | Pistas usadas: ${hintsUsed}</p>
+                ${errors < MAX_ERRORS ? '<p>✅ Estadísticas guardadas</p>' : '<p>❌ No guardado (' + MAX_ERRORS + '+ errores)</p>'}
+            `;
+            
+            const messageEl = document.getElementById('message');
+            messageEl.innerHTML = message + '<br><button onclick="newGame()">Nuevo Juego</button>';
+            messageEl.className = 'message game-over';
+            messageEl.style.display = 'block';
+        }
+
+        function newGame() {
+            score = 0;
+            correct = 0;
+            errors = 0;
+            hintsUsed = 0;
+            currentCardIndex = 0;
+            gameActive = true;
+            stackCounts = {2: 0, 5: 0, 0: 0};
+            
+            // Reiniciar cronómetro
+            clearInterval(timerInterval);
+            startTime = Date.now();
+            timerInterval = setInterval(updateTimer, 1000);
+            document.getElementById('gameTimer').textContent = '00:00';
+            
+            // Limpiar las pilas
+            document.getElementById('stack-2').innerHTML = '';
+            document.getElementById('stack-5').innerHTML = '';
+            document.getElementById('stack-0').innerHTML = '';
+            
+            // Resetear indicadores
+            document.getElementById('errorDisplay').classList.remove('error-warning');
+            document.getElementById('hintDisplay').classList.remove('hint-warning');
+            document.getElementById('hintButton').disabled = false;
+            
+            initializeCardOrder();
+            updateDisplay();
+            createNewCard();
+            
+            // Cerrar mensaje si está abierto
+            document.getElementById('message').style.display = 'none';
+        }
+
+        // Drag and Drop
+        let draggedElement = null;
+
+        document.getElementById('current-card').addEventListener('dragstart', (e) => {
+            if (!gameActive) return;
+            draggedElement = e.target;
+            e.target.classList.add('dragging');
+        });
+
+        document.getElementById('current-card').addEventListener('dragend', (e) => {
+            e.target.classList.remove('dragging');
+        });
+
+        document.querySelectorAll('.drop-zone').forEach(zone => {
+            zone.addEventListener('dragover', (e) => {
+                if (!gameActive) return;
+                e.preventDefault();
+                zone.style.backgroundColor = '#e6fffa';
+            });
+            
+            zone.addEventListener('dragleave', (e) => {
+                zone.style.backgroundColor = '#f7fafc';
+            });
+            
+            zone.addEventListener('drop', (e) => {
+                if (!gameActive) return;
+                e.preventDefault();
+                zone.style.backgroundColor = '#f7fafc';
+                
+                const divisor = parseInt(zone.dataset.divisor);
+                placeCard(divisor);
+            });
+        });
+
+        // Cerrar modal de teoría al hacer clic fuera
+        window.addEventListener('click', (e) => {
+            const theoryModal = document.getElementById('theoryModal');
+            if (e.target === theoryModal) {
+                theoryModal.style.display = 'none';
+            }
+        });
+
+        // Inicializar
+        displayPlayerHistory();
+    </script>
+</body>
+</html>
